@@ -1,0 +1,135 @@
+[
+ {
+  "t": "Understand databases & the relational model",
+  "d": "What a DBMS does; tables, rows, columns; primary and foreign keys; SQL vs NoSQL; ACID. Here hostels own rooms, students are allocated to rooms, and pay fees, raise complaints and receive visitors.",
+  "tags": [
+   "DBMS",
+   "RDBMS",
+   "Keys",
+   "ER diagrams"
+  ],
+  "sql": "SELECT name, type FROM sqlite_master WHERE type IN ('table','view','trigger');"
+ },
+ {
+  "t": "DDL — defining structure",
+  "d": "CREATE / ALTER / DROP, data types, NOT NULL, UNIQUE, DEFAULT, CHECK, FOREIGN KEY. Read sql/schema.sql next to this stage.",
+  "tags": [
+   "CREATE TABLE",
+   "ALTER",
+   "Constraints"
+  ],
+  "sql": "PRAGMA table_info(visitors);"
+ },
+ {
+  "t": "DML — changing data (CRUD)",
+  "d": "INSERT, UPDATE, DELETE; always filter with WHERE; wrap risky edits in a transaction.",
+  "tags": [
+   "INSERT",
+   "UPDATE",
+   "DELETE"
+  ],
+  "sql": "UPDATE complaints SET status='Resolved', resolved_date=date('now') WHERE complaint_id=1;\nSELECT * FROM complaints WHERE complaint_id=1;"
+ },
+ {
+  "t": "Querying basics",
+  "d": "SELECT, WHERE, AND/OR/IN/BETWEEN/LIKE, ORDER BY, LIMIT, DISTINCT, aliases, NULL handling.",
+  "tags": [
+   "SELECT",
+   "WHERE",
+   "ORDER BY",
+   "LIKE"
+  ],
+  "sql": "SELECT name, course, year FROM students\nWHERE course IN ('B.Tech','BCA') AND year=1 AND name LIKE 'A%'\nORDER BY name LIMIT 10;"
+ },
+ {
+  "t": "Aggregation & grouping",
+  "d": "COUNT, SUM, AVG, MIN, MAX, GROUP BY, HAVING. Order of execution: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY.",
+  "tags": [
+   "GROUP BY",
+   "HAVING",
+   "Aggregates"
+  ],
+  "sql": "SELECT course, COUNT(*) AS students FROM students\nGROUP BY course HAVING COUNT(*) > 40 ORDER BY students DESC;"
+ },
+ {
+  "t": "Joins — combining tables",
+  "d": "INNER, LEFT, CROSS and SELF joins; join conditions; finding rows with no match (empty rooms, students who never had a visitor).",
+  "tags": [
+   "INNER JOIN",
+   "LEFT JOIN",
+   "SELF JOIN"
+  ],
+  "sql": "SELECT h.name AS hostel, r.room_no, COUNT(a.alloc_id) AS residents\nFROM rooms r JOIN hostels h ON h.hostel_id = r.hostel_id\nLEFT JOIN allocations a ON a.room_id = r.room_id AND a.status = 'Active'\nGROUP BY r.room_id ORDER BY residents DESC LIMIT 10;"
+ },
+ {
+  "t": "Subqueries & CTEs",
+  "d": "Scalar, IN / EXISTS and correlated subqueries; WITH clauses make long queries readable.",
+  "tags": [
+   "Subquery",
+   "EXISTS",
+   "CTE"
+  ],
+  "sql": "WITH dues AS (\n  SELECT student_id, SUM(amount) AS due FROM payments WHERE status='Pending' GROUP BY student_id)\nSELECT s.name, d.due FROM dues d JOIN students s ON s.student_id = d.student_id\nWHERE d.due > (SELECT AVG(due) FROM dues) ORDER BY d.due DESC LIMIT 10;"
+ },
+ {
+  "t": "Functions & expressions",
+  "d": "String, date and math functions; CASE WHEN; COALESCE; julianday for date differences.",
+  "tags": [
+   "CASE",
+   "julianday",
+   "strftime"
+  ],
+  "sql": "SELECT visitor_name, relation,\n  CASE WHEN check_out IS NULL THEN 'Inside now'\n       ELSE CAST((julianday(check_out)-julianday(check_in))*1440 AS INT) || ' min' END AS stay\nFROM visitors ORDER BY check_in DESC LIMIT 10;"
+ },
+ {
+  "t": "Window functions & analytics",
+  "d": "OVER, PARTITION BY, ROW_NUMBER, RANK, running totals, LAG / LEAD.",
+  "tags": [
+   "OVER",
+   "RANK",
+   "LAG",
+   "Running total"
+  ],
+  "sql": "SELECT month, collected,\n  SUM(collected) OVER (ORDER BY month) AS running_total,\n  collected - LAG(collected) OVER (ORDER BY month) AS change\nFROM (SELECT month, SUM(amount) AS collected FROM payments WHERE status<>'Pending' GROUP BY month);"
+ },
+ {
+  "t": "Design & normalization",
+  "d": "Functional dependencies, 1NF → 2NF → 3NF → BCNF. Why room data lives in rooms (not repeated per student) and why allocations is a separate table (history of who lived where).",
+  "tags": [
+   "1NF–BCNF",
+   "Cardinality",
+   "ER → tables"
+  ],
+  "sql": null
+ },
+ {
+  "t": "Indexes & performance",
+  "d": "B-tree indexes, composite indexes, EXPLAIN plans, why wrapping a column in a function stops an index being used.",
+  "tags": [
+   "Index",
+   "EXPLAIN",
+   "Query plan"
+  ],
+  "sql": "EXPLAIN QUERY PLAN\nSELECT * FROM visitors WHERE student_id = 42;"
+ },
+ {
+  "t": "Views, triggers & transactions",
+  "d": "Views for reuse and security; triggers enforce business rules (room capacity, visitors only for residents); BEGIN / COMMIT / ROLLBACK; ACID; locking.",
+  "tags": [
+   "VIEW",
+   "TRIGGER",
+   "ACID"
+  ],
+  "sql": "SELECT name, sql FROM sqlite_master WHERE type='trigger';"
+ },
+ {
+  "t": "Backend integration & production",
+  "d": "How the app talks to SQL: named, parameterized queries (see sql/queries.sql and server.py) prevent SQL injection. Then: users and GRANTs, backups, migrations, and moving to MySQL / PostgreSQL.",
+  "tags": [
+   "Prepared statements",
+   "Security",
+   "PostgreSQL"
+  ],
+  "sql": null
+ }
+]
