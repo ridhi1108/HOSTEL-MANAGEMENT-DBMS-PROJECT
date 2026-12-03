@@ -1,0 +1,11 @@
+hostel-db/
+├── sql/
+│   ├── schema.sql        tables, constraints, indexes, view `stay`, 2 triggers
+│   ├── generate_seed.py  generates seed.sql (deterministic)
+│   ├── seed.sql          2,030 INSERT rows
+│   └── queries.sql       every query the app uses, as named, parameterized statements
+├── server.py             backend: serves the dashboard + JSON API (Python standard library only)
+├── static/               dashboard: index.html, style.css, data.js, app.js, roadmap.json
+├── tools/build_demo.py   bundles everything into ONE html file (in-browser SQLite) for static hosting
+├── Dockerfile, Procfile  deployment
+└── README.md
