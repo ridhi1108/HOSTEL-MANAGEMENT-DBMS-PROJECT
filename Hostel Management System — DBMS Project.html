@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hostel Management System — DBMS Project</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f27;--mu:#667085;--bd:#e3e6eb;--ac:#0d9488;--code:#eef1f6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--card:#181c24;--tx:#e8eaf0;--mu:#99a1b3;--bd:#2a303c;--ac:#2dd4bf;--code:#11151c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1218;--card:#181c24;--tx:#e8eaf0;--mu:#99a1b3;--bd:#2a303c;--ac:#2dd4bf;--code:#11151c;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 20px 0;max-width:1200px;margin:auto}
+h1{font-size:22px;margin:0}h1 span{color:var(--ac)}
+.sub{color:var(--mu);font-size:13px;margin:2px 0 12px}
+nav{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--bd);padding-bottom:10px}
+nav button{background:none;border:1px solid var(--bd);color:var(--tx);padding:7px 14px;border-radius:8px;cursor:pointer;font:inherit}
+nav button.on{background:var(--ac);border-color:var(--ac);color:#04302b}
+main{max-width:1200px;margin:auto;padding:16px 20px 40px}
+section{display:none}section.on{display:block}
+.grid{display:grid;gap:14px}.kpis{grid-template-columns:repeat(auto-fit,minmax(165px,1fr));margin-bottom:14px}
+.charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;min-width:0}
+.kpi b{display:block;font-size:24px}.kpi small,.card h3{color:var(--mu);font-size:13px;font-weight:600;margin:0 0 8px}
+.cv{height:240px;position:relative}
+details{margin-top:8px;font-size:12px;color:var(--mu)}summary{cursor:pointer}
+pre,textarea{background:var(--code);border:1px solid var(--bd);border-radius:8px;color:var(--tx);font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace}
+pre{padding:10px;overflow-x:auto;margin:6px 0 0;white-space:pre-wrap}
+textarea{width:100%;height:140px;padding:10px;resize:vertical}
+.tw{overflow-x:auto;max-height:420px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);color:var(--mu)}
+.btn{background:var(--ac);color:#04302b;font-weight:600;border:0;border-radius:8px;padding:8px 16px;cursor:pointer;font:inherit;font-weight:600}
+.btn.g{background:none;color:var(--tx);border:1px solid var(--bd);font-weight:400}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.chips button{font-size:12px;padding:4px 10px}
+.err{color:#dc2626;font-family:ui-monospace,monospace;font-size:13px}
+.stage{display:grid;grid-template-columns:44px 1fr;gap:12px}
+.num{width:36px;height:36px;border-radius:50%;background:var(--ac);color:#04302b;display:grid;place-items:center;font-weight:700}
+.stage h3{margin:0 0 2px;color:var(--tx);font-size:16px}.stage p{margin:0 0 6px;color:var(--mu);font-size:13.5px}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--bd);border-radius:20px;padding:1px 8px;margin:0 4px 4px 0;color:var(--mu)}
+#load{padding:60px;text-align:center;color:var(--mu)}
+</style></head>
+<body>
+<header>
+<h1>🏠 Hostel<span>DB</span> — Hostel Management System</h1>
+<div class="sub">SQLite engine running live in your browser · 6 normalized tables · <span id="tot">…</span> rows · every dashboard number is a real SQL query</div>
+<nav id="nav">
+<button data-t="dash" class="on">Dashboard</button><button data-t="con">SQL Console</button>
+<button data-t="sch">Schema</button><button data-t="road">SQL Roadmap</button>
+</nav></header>
+<main>
+<div id="load">Building database…</div>
+<section id="dash"><div class="grid kpis" id="kpis"></div><div class="grid charts" id="panels"></div></section>
+<section id="con">
+<div class="card"><h3>Write any SQL — SELECT, INSERT, UPDATE, DELETE, CREATE… (Ctrl/⌘+Enter to run)</h3>
+<textarea id="sql" spellcheck="false">SELECT hostel, room_type, COUNT(*) AS residents
+FROM stay
+WHERE status = 'Active'
+GROUP BY hostel, room_type
+ORDER BY hostel, room_type;</textarea>
+<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" id="run">▶ Run</button><button class="btn g" id="reset">↺ Reset database</button><span id="info" class="sub" style="align-self:center;margin:0"></span></div>
+<div class="chips" id="chips"></div><div id="out"></div></div></section>
+<section id="sch"><div class="grid charts" id="tables"></div>
+<div class="card" style="margin-top:14px"><h3>Relationships</h3>
+<pre>hostels 1 ──< rooms 1 ──< allocations >── 1 students 1 ──< payments
+                                              students 1 ──< complaints
+stay = VIEW joining allocations + students + rooms + hostels
+trg_capacity = TRIGGER that blocks allocating a student to a full room</pre>
+<details open><summary>DDL used to create the schema</summary><pre id="ddl"></pre></details></div></section>
+<section id="road"><div class="grid" id="stages"></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-asm.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const SCHEMA=`PRAGMA foreign_keys=ON;
+CREATE TABLE hostels(hostel_id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE,
+  type TEXT CHECK(type IN ('Boys','Girls')), warden TEXT);
+CREATE TABLE rooms(room_id INTEGER PRIMARY KEY,
+  hostel_id INTEGER NOT NULL REFERENCES hostels(hostel_id),
+  room_no TEXT NOT NULL, floor INTEGER, capacity INTEGER CHECK(capacity BETWEEN 1 AND 6),
+  room_type TEXT CHECK(room_type IN ('AC','Non-AC')), rent_per_month REAL CHECK(rent_per_month>0));
+CREATE TABLE students(student_id INTEGER PRIMARY KEY, name TEXT NOT NULL,
+  gender TEXT CHECK(gender IN ('M','F')), course TEXT, year INTEGER, city TEXT, joined DATE);
+CREATE TABLE allocations(alloc_id INTEGER PRIMARY KEY,
+  student_id INTEGER NOT NULL REFERENCES students(student_id),
+  room_id INTEGER NOT NULL REFERENCES rooms(room_id),
+  start_date DATE NOT NULL, end_date DATE,
+  status TEXT CHECK(status IN ('Active','Vacated')));
+CREATE TABLE payments(payment_id INTEGER PRIMARY KEY,
+  student_id INTEGER NOT NULL REFERENCES students(student_id),
+  month TEXT NOT NULL, amount REAL, paid_date DATE, mode TEXT,
+  status TEXT CHECK(status IN ('Paid','Late','Pending')));
+CREATE TABLE complaints(complaint_id INTEGER PRIMARY KEY,
+  student_id INTEGER NOT NULL REFERENCES students(student_id),
+  category TEXT, status TEXT CHECK(status IN ('Open','In Progress','Resolved')),
+  raised_date DATE, resolved_date DATE);
+CREATE INDEX idx_rooms_hostel ON rooms(hostel_id);
+CREATE INDEX idx_alloc_room ON allocations(room_id);
+CREATE INDEX idx_alloc_student ON allocations(student_id);
+CREATE INDEX idx_pay_student ON payments(student_id);
+CREATE VIEW stay AS SELECT a.alloc_id, s.student_id, s.name AS student, s.gender, s.course, s.year,
+  h.name AS hostel, r.room_no, r.room_type, r.rent_per_month, a.start_date, a.status
+FROM allocations a JOIN students s ON s.student_id=a.student_id
+JOIN rooms r ON r.room_id=a.room_id JOIN hostels h ON h.hostel_id=r.hostel_id;
+CREATE TRIGGER trg_capacity BEFORE INSERT ON allocations
+WHEN NEW.status='Active' AND (SELECT COUNT(*) FROM allocations WHERE room_id=NEW.room_id AND status='Active')
+     >= (SELECT capacity FROM rooms WHERE room_id=NEW.room_id)
+BEGIN SELECT RAISE(ABORT,'Room is full'); END;`;
+let SQL,db,charts=[];
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function build(){
+ db=new SQL.Database();db.run(SCHEMA);
+ const r=rng(7),pick=a=>a[Math.floor(r()*a.length)],int=(a,b)=>a+Math.floor(r()*(b-a+1));
+ const day=n=>new Date(Date.UTC(2026,0,1)+n*864e5).toISOString().slice(0,10);
+ const P=s=>db.prepare(s),hi=P("INSERT INTO hostels VALUES(?,?,?,?)"),ri=P("INSERT INTO rooms VALUES(?,?,?,?,?,?,?)"),si=P("INSERT INTO students VALUES(?,?,?,?,?,?,?)"),
+  ai=P("INSERT INTO allocations VALUES(?,?,?,?,?,?)"),pi=P("INSERT INTO payments VALUES(?,?,?,?,?,?,?)"),ci=P("INSERT INTO complaints VALUES(?,?,?,?,?,?)");
+ db.run("BEGIN");
+ const H=[["Aryabhatta Hostel","Boys","Dr. R. Sandhu"],["Vivekananda Hostel","Boys","Mr. A. Verma"],["Sarojini Hostel","Girls","Dr. P. Kaur"],["Kalpana Hostel","Girls","Ms. N. Mehta"]],rooms=[];let rid=0;
+ H.forEach((h,i)=>{hi.run([i+1,...h]);for(let f=1;f<=3;f++)for(let n=1;n<=10;n++){const cap=pick([2,3,3,4]),ac=r()<.35,rent=ac?5500:3500;rooms.push({id:++rid,h:i+1,cap,occ:0,rent});ri.run([rid,i+1,String(f*100+n),f,cap,ac?"AC":"Non-AC",rent])}});
+ const FM=["Aarav","Vivaan","Harpreet","Rohan","Kabir","Arjun","Ishaan","Gurpreet","Dev","Karan"],FF=["Simran","Priya","Ananya","Meera","Neha","Jasleen","Kiran","Diya","Riya","Tanvi"],
+  L=["Sharma","Singh","Kaur","Gill","Mehta","Verma","Reddy","Nair","Bansal","Chopra","Iyer","Sandhu"],CO=["B.Tech","BCA","MBA","B.Sc","B.Com","M.Tech"],
+  CT=["Patiala","Ludhiana","Amritsar","Jalandhar","Chandigarh","Ambala","Bathinda","Delhi","Shimla","Jaipur"],MD=["UPI","Cash","Card","NetBanking"];
+ let aid=0,pid=0;
+ for(let s=1;s<=300;s++){const girl=r()<.45;
+  si.run([s,pick(girl?FF:FM)+" "+pick(L),girl?"F":"M",pick(CO),int(1,4),pick(CT),day(int(-500,-20))]);
+  const pool=rooms.filter(x=>(x.h>2)==girl&&x.occ<x.cap);if(!pool.length)continue;
+  const rm=pick(pool),vac=r()<.12;if(!vac)rm.occ++;
+  ai.run([++aid,s,rm.id,day(int(-400,-30)),vac?day(int(-29,-1)):null,vac?"Vacated":"Active"]);
+  if(vac)continue;
+  const m0=int(0,2),k=int(3,4);
+  for(let j=0;j<k;j++){const mo="2026-"+String(6+m0+j).padStart(2,"0"),x=r(),st=x<.72?"Paid":x<.85?"Late":"Pending";
+   pi.run([++pid,s,mo,st=="Late"?rm.rent+200:rm.rent,st=="Pending"?null:mo+"-"+String(int(1,25)).padStart(2,"0"),st=="Pending"?null:pick(MD),st])}}
+ const CC=["Electricity","Water","Cleanliness","Wi-Fi","Furniture","Food","Noise"];
+ for(let c=1;c<=130;c++){const x=r(),st=x<.55?"Resolved":x<.8?"In Progress":"Open",d=int(-200,-1);
+  ci.run([c,int(1,300),pick(CC),st,day(d),st=="Resolved"?day(Math.min(-1,d+int(1,12))):null])}
+ db.run("COMMIT");[hi,ri,si,ai,pi,ci].forEach(s=>s.free());
+}
+const q=s=>{const r=db.exec(s);return r.length?r[0].values:[]};
+const inr=n=>"₹"+Number(n).toLocaleString("en-IN");
+const PANELS=[
+ ["Occupancy % by hostel","bar","SELECT h.name AS hostel, ROUND(100.0*COUNT(a.alloc_id)/(SELECT SUM(capacity) FROM rooms r2 WHERE r2.hostel_id=h.hostel_id),1) AS occupancy_pct\nFROM hostels h JOIN rooms r ON r.hostel_id=h.hostel_id\nLEFT JOIN allocations a ON a.room_id=r.room_id AND a.status='Active'\nGROUP BY h.hostel_id"],
+ ["Monthly fee collection","line","SELECT month, SUM(amount) AS collected\nFROM payments WHERE status<>'Pending'\nGROUP BY month ORDER BY month"],
+ ["Payment status","doughnut","SELECT status, COUNT(*) AS payments\nFROM payments GROUP BY status"],
+ ["Complaints by category","bar","SELECT category, COUNT(*) AS complaints\nFROM complaints GROUP BY category ORDER BY complaints DESC"],
+ ["Students by course","doughnut","SELECT course, COUNT(*) AS students\nFROM students GROUP BY course ORDER BY students DESC"],
+ ["Top fee defaulters","table","SELECT st.student, st.hostel, COUNT(*) AS pending_months, SUM(p.amount) AS due\nFROM payments p JOIN stay st ON st.student_id=p.student_id AND st.status='Active'\nWHERE p.status='Pending'\nGROUP BY st.student_id ORDER BY due DESC LIMIT 8"],
+ ["Rooms with most vacant beds","table","SELECT h.name AS hostel, r.room_no, r.capacity, r.capacity-COUNT(a.alloc_id) AS vacant\nFROM rooms r JOIN hostels h ON h.hostel_id=r.hostel_id\nLEFT JOIN allocations a ON a.room_id=r.room_id AND a.status='Active'\nGROUP BY r.room_id HAVING vacant>0\nORDER BY vacant DESC, hostel LIMIT 8"]];
+const COL=["#0d9488","#2563eb","#f59e0b","#ef4444","#8b5cf6","#ec4899","#14b8a6","#64748b"];
+function tbl(cols,rows,max=300){return`<div class="tw"><table><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>${rows.slice(0,max).map(r=>`<tr>${r.map(v=>`<td>${v===null?"<i>NULL</i>":esc(v)}</td>`).join("")}</tr>`).join("")}</table></div>`}
+function dash(){
+ charts.forEach(c=>c.destroy());charts=[];Chart.defaults.color=getComputedStyle(document.documentElement).getPropertyValue("--mu");
+ const g=s=>q(s)[0][0]||0,act=g("SELECT COUNT(*) FROM allocations WHERE status='Active'"),beds=g("SELECT SUM(capacity) FROM rooms"),
+  kp=[["Total students",g("SELECT COUNT(*) FROM students")],["Active residents",act],["Occupancy",(beds?100*act/beds:0).toFixed(1)+"%"],["Fees collected",inr(g("SELECT SUM(amount) FROM payments WHERE status<>'Pending'"))],["Pending dues",inr(g("SELECT SUM(amount) FROM payments WHERE status='Pending'"))],["Open complaints",g("SELECT COUNT(*) FROM complaints WHERE status<>'Resolved'")]];
+ $("#kpis").innerHTML=kp.map(k=>`<div class="card kpi"><small>${k[0]}</small><b>${k[1]}</b></div>`).join("");
+ $("#panels").innerHTML=PANELS.map((p,i)=>`<div class="card"><h3>${p[0]}</h3>${p[1]=="table"?`<div id="p${i}"></div>`:`<div class="cv"><canvas id="p${i}"></canvas></div>`}<details><summary>View SQL</summary><pre>${esc(p[2])};</pre></details></div>`).join("");
+ PANELS.forEach((p,i)=>{const res=db.exec(p[2]);if(!res.length)return;const v=res[0].values;
+  if(p[1]=="table"){$("#p"+i).innerHTML=tbl(res[0].columns,v);return}
+  charts.push(new Chart($("#p"+i),{type:p[1],data:{labels:v.map(x=>x[0]),datasets:[{data:v.map(x=>x[1]),backgroundColor:p[1]=="line"?"#0d948833":COL,borderColor:p[1]=="line"?"#0d9488":"transparent",fill:p[1]=="line",tension:.3,borderRadius:4}]},
+   options:{maintainAspectRatio:false,plugins:{legend:{display:p[1]=="doughnut",position:"bottom"}},scales:p[1]=="doughnut"?{}:{y:{beginAtZero:true}}}}))});
+}
+function schema(){
+ let tot=0;const names=q("SELECT name FROM sqlite_master WHERE type='table' ORDER BY rowid").map(x=>x[0]);
+ $("#tables").innerHTML=names.map(t=>{const c=q(`SELECT COUNT(*) FROM ${t}`)[0][0];tot+=c;
+  return`<div class="card"><h3>${t} — ${c.toLocaleString()} rows</h3>${tbl(["column","type","key"],q(`PRAGMA table_info(${t})`).map(x=>[x[1],x[2],x[5]?"PK":""]))}</div>`}).join("");
+ $("#tot").textContent=tot.toLocaleString();$("#ddl").textContent=SCHEMA;
+}
+const R=[
+["Understand databases & the relational model","What a DBMS does, tables/rows/columns, primary & foreign keys, SQL vs NoSQL, ACID in one sentence. Here: hostels own rooms, students are allocated to rooms, pay fees and raise complaints.",["DBMS","RDBMS","Keys","ER diagrams"],"SELECT name, type FROM sqlite_master;"],
+["DDL — defining structure","CREATE / ALTER / DROP, data types, NOT NULL, UNIQUE, DEFAULT, CHECK, FOREIGN KEY.",["CREATE TABLE","ALTER","Constraints"],"PRAGMA table_info(rooms);"],
+["DML — changing data (CRUD)","INSERT, UPDATE, DELETE, safe edits with WHERE, transactions around risky changes.",["INSERT","UPDATE","DELETE"],"UPDATE complaints SET status='Resolved', resolved_date='2026-12-04' WHERE complaint_id=1;\nSELECT * FROM complaints WHERE complaint_id=1;"],
+["Querying basics","SELECT, WHERE, AND/OR/IN/BETWEEN/LIKE, ORDER BY, LIMIT, DISTINCT, aliases, NULL handling.",["SELECT","WHERE","ORDER BY","LIKE"],"SELECT name, course, year FROM students\nWHERE course IN ('B.Tech','BCA') AND year=1 AND name LIKE 'A%'\nORDER BY name LIMIT 10;"],
+["Aggregation & grouping","COUNT, SUM, AVG, MIN, MAX, GROUP BY, HAVING; order of execution (FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY).",["GROUP BY","HAVING","Aggregates"],"SELECT course, COUNT(*) AS students\nFROM students GROUP BY course\nHAVING COUNT(*) > 40 ORDER BY students DESC;"],
+["Joins — combining tables","INNER, LEFT, CROSS, SELF joins; join conditions; finding rows with no match (empty rooms).",["INNER JOIN","LEFT JOIN","SELF JOIN"],"SELECT h.name AS hostel, r.room_no, COUNT(a.alloc_id) AS residents\nFROM rooms r JOIN hostels h ON h.hostel_id = r.hostel_id\nLEFT JOIN allocations a ON a.room_id = r.room_id AND a.status = 'Active'\nGROUP BY r.room_id ORDER BY residents DESC LIMIT 10;"],
+["Subqueries & CTEs","Scalar, IN/EXISTS and correlated subqueries; WITH clauses to make queries readable.",["Subquery","EXISTS","CTE"],"WITH dues AS (\n  SELECT student_id, SUM(amount) AS due FROM payments WHERE status='Pending' GROUP BY student_id)\nSELECT s.name, d.due FROM dues d JOIN students s ON s.student_id = d.student_id\nWHERE d.due > (SELECT AVG(due) FROM dues) ORDER BY d.due DESC LIMIT 10;"],
+["Functions & expressions","String, date, math functions; CASE WHEN; COALESCE; julianday for date differences.",["CASE","julianday","COALESCE"],"SELECT complaint_id, category, status,\n  CASE WHEN status='Resolved' THEN CAST(julianday(resolved_date)-julianday(raised_date) AS INT) END AS days_to_fix\nFROM complaints LIMIT 10;"],
+["Window functions & analytics","OVER, PARTITION BY, ROW_NUMBER, RANK, running totals, LAG/LEAD.",["OVER","RANK","LAG","Running total"],"SELECT month, collected,\n  SUM(collected) OVER (ORDER BY month) AS running_total,\n  collected - LAG(collected) OVER (ORDER BY month) AS change\nFROM (SELECT month, SUM(amount) AS collected FROM payments WHERE status<>'Pending' GROUP BY month);"],
+["Design & normalization","Functional dependencies, 1NF → 2NF → 3NF → BCNF. Why room data lives in rooms, not repeated per student; many-to-many via allocations.",["1NF–BCNF","Cardinality","ER → tables"],null],
+["Indexes & performance","B-tree indexes, composite indexes, EXPLAIN plans, why functions on columns break indexes.",["Index","EXPLAIN","Query plan"],"EXPLAIN QUERY PLAN\nSELECT * FROM payments WHERE student_id = 42;"],
+["Views, triggers & transactions","Views for reuse/security, triggers for rules like room capacity, BEGIN/COMMIT/ROLLBACK, ACID, locking.",["VIEW","TRIGGER","ACID"],"SELECT name, sql FROM sqlite_master WHERE type='trigger';"],
+["Backend integration & production","Connect SQL to an app (ORM vs raw SQL), parameterized queries against SQL injection, users & GRANTs, backups, migrations, MySQL/PostgreSQL next.",["Prepared statements","Security","PostgreSQL"],null]];
+function roadmap(){$("#stages").innerHTML=R.map((s,i)=>`<div class="card stage"><div class="num">${i+1}</div><div><h3>${s[0]}</h3><p>${s[1]}</p>${s[2].map(t=>`<span class="tag">${t}</span>`).join("")}${s[3]?`<pre>${esc(s[3])}</pre><button class="btn g" style="margin-top:6px" onclick="tryQ(${i})">▶ Try it on this database</button>`:""}</div></div>`).join("")}
+function tryQ(i){$("#sql").value=R[i][3];tab("con");run()}
+function run(){
+ const s=$("#sql").value,t=performance.now();$("#out").innerHTML="";
+ try{const res=db.exec(s),ms=(performance.now()-t).toFixed(1);
+  $("#info").textContent=res.length?`${res[res.length-1].values.length} rows · ${ms} ms`:`Statement executed · ${db.getRowsModified()} rows changed · ${ms} ms`;
+  if(res.length){const l=res[res.length-1];$("#out").innerHTML=tbl(l.columns,l.values)}
+ }catch(e){$("#info").textContent="";$("#out").innerHTML=`<div class="err">${esc(e.message)}</div>`}
+ if(!/^\s*(select|with|explain|pragma)/i.test(s)){dash();schema()}
+}
+function tab(t){document.querySelectorAll("section").forEach(x=>x.classList.toggle("on",x.id==t));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==t))}
+const EX=[["Admit & allocate a student","INSERT INTO students(name,gender,course,year,city,joined) VALUES('Test Student','M','BCA',1,'Patiala','2026-12-04');\nINSERT INTO allocations(student_id,room_id,start_date,status)\nVALUES(last_insert_rowid(),(SELECT r.room_id FROM rooms r WHERE r.hostel_id=1 AND r.capacity>(SELECT COUNT(*) FROM allocations a WHERE a.room_id=r.room_id AND a.status='Active') LIMIT 1),'2026-12-04','Active');\nSELECT * FROM stay WHERE student='Test Student';"],
+["Over-fill a room (trigger)","INSERT INTO allocations(student_id,room_id,start_date,status)\nSELECT 1, room_id, '2026-12-04', 'Active' FROM allocations WHERE status='Active'\nGROUP BY room_id HAVING COUNT(*) >= (SELECT capacity FROM rooms r WHERE r.room_id = allocations.room_id) LIMIT 1;"],
+["Raise a complaint","INSERT INTO complaints(student_id,category,status,raised_date) VALUES(5,'Wi-Fi','Open','2026-12-04');\nSELECT * FROM complaints ORDER BY complaint_id DESC LIMIT 3;"],
+["Vacant beds per hostel","SELECT h.name, SUM(r.capacity) AS beds, COUNT(a.alloc_id) AS occupied, SUM(r.capacity)-COUNT(a.alloc_id) AS vacant\nFROM hostels h JOIN rooms r ON r.hostel_id=h.hostel_id\nLEFT JOIN allocations a ON a.room_id=r.room_id AND a.status='Active'\nGROUP BY h.hostel_id;"],
+["Students with no payments","SELECT s.name, st.hostel FROM students s JOIN stay st ON st.student_id=s.student_id AND st.status='Active'\nWHERE NOT EXISTS (SELECT 1 FROM payments p WHERE p.student_id=s.student_id);"]];
+$("#chips").innerHTML=EX.map((e,i)=>`<button class="btn g" onclick="$('#sql').value=EX[${i}][1]">${e[0]}</button>`).join("");
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
+$("#run").onclick=run;$("#reset").onclick=()=>{build();dash();schema();$("#out").innerHTML="";$("#info").textContent="Database reset to seed data"};
+$("#sql").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key=="Enter")run()});
+initSqlJs().then(S=>{SQL=S;build();$("#load").remove();tab("dash");dash();schema();roadmap()}).catch(e=>{$("#load").textContent="Failed to start database engine: "+e.message});
+</script></body></html>
