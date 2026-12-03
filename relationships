@@ -1,0 +1,77 @@
+ead the diagram
+
+- *Box = entity = table.* Each row inside a box is an attribute, which becomes a column in SQL.
+- *PK (primary key)* is the column that uniquely identifies each row, for example student_id.
+- *FK (foreign key)* is a column that points to another table's primary key. rooms.hostel_id points to hostels.hostel_id. This is how tables are linked, and the database refuses a value that doesn't exist in the parent table.
+- *The line symbols show cardinality.* ||--o{ means "exactly one on the left, zero or many on the right". So one hostel has many rooms, and one student has many payments, complaints and visitors.
+
+## The relationships in this project
+
+- *Hostels to rooms (1 to many):* a room belongs to exactly one hostel.
+- *Students and rooms (many to many):* over time a room houses many students, and a student can live in several rooms. SQL can't store that directly, so we add a junction table, allocations. It holds one row per stay and also keeps the history, with start_date, end_date and status.
+- *Students to payments, complaints and visitors (1 to many):* each of these rows records which student it belongs to.
+
+## SQL explained
+
+SQL commands fall into five groups. Each group is shown here with the part of this project that uses it.
+
+*1. DDL (Data Definition Language) defines structure.*
+CREATE TABLE, ALTER, DROP. This is all of schema.sql.
+sql
+CREATE TABLE rooms(
+  room_id INTEGER PRIMARY KEY,
+  hostel_id INTEGER NOT NULL REFERENCES hostels(hostel_id),
+  capacity INTEGER CHECK(capacity BETWEEN 1 AND 6));
+
+Constraints protect the data. NOT NULL requires a value, UNIQUE forbids duplicates, CHECK enforces a rule, and REFERENCES creates the foreign key.
+
+*2. DML (Data Manipulation Language) changes data.*
+INSERT, UPDATE, DELETE. The Fees page "Mark paid" button runs:
+sql
+UPDATE payments SET status='Paid', paid_date=date('now') WHERE payment_id=:id;
+
+Without the WHERE, every payment would change, so always filter.
+
+*3. DQL (Data Query Language) reads data.*
+SELECT is the command most of the dashboard uses. Its logical order is FROM, then WHERE, then GROUP BY, then HAVING, then SELECT, then ORDER BY, then LIMIT. That order explains why you can't use a SELECT alias inside WHERE.
+
+*4. DCL (Data Control Language) controls access.*
+GRANT and REVOKE. SQLite has no users, so this applies when you move to MySQL or PostgreSQL. For example, you would give a warden read and update rights but not DROP.
+
+*5. TCL (Transaction Control Language) groups changes.*
+BEGIN, COMMIT, ROLLBACK. A transaction is all or nothing. If you move a student between rooms, "vacate old bed" and "allocate new bed" must both succeed or both be undone. This follows ACID: Atomicity, Consistency, Isolation and Durability.
+
+## Core concepts, each with a project example
+
+*Aggregates and GROUP BY* collapse many rows into summaries. COUNT, SUM, AVG, MIN and MAX give you the fee total per month. HAVING filters groups after they are formed, while WHERE filters rows before.
+sql
+SELECT month, SUM(amount) FROM payments WHERE status<>'Pending' GROUP BY month;
+
+
+*Joins* combine tables through their keys.
+- INNER JOIN keeps only matching rows.
+- LEFT JOIN keeps every row from the left table. The Rooms map uses it so empty rooms still appear with 0 occupants.
+- SELF JOIN joins a table to itself.
+
+*Subqueries and CTEs.* A subquery is a query inside a query. A WITH clause (a CTE, or common table expression) names that inner query so long queries stay readable. The roadmap's "above-average dues" example uses a CTE.
+
+*Window functions* calculate across related rows without collapsing them. The running fee total uses SUM(...) OVER (ORDER BY month), and LAG() gives the change from the previous month.
+
+*Views* are saved queries that behave like tables. The stay view joins four tables once, so every page can write SELECT ... FROM stay instead of repeating the joins.
+
+*Triggers* are rules that run automatically on a change. This project has two:
+- trg_capacity stops a room from being over-filled.
+- trg_visitor_resident stops visitors being registered for students who have moved out.
+
+Because the rules live in the database, they hold even if some other program or person writes to the data.
+
+*Indexes* work like a book's index. They let the database jump straight to rows instead of scanning the whole table. We index foreign keys such as payments(student_id). The cost is slightly slower writes and extra storage, so you don't index everything.
+
+*Normalization* removes repeated data.
+- *1NF:* every cell holds a single value.
+- *2NF:* each column depends on the whole key.
+- *3NF:* non-key columns don't depend on other non-key columns.
+
+That is why rent_per_month lives in rooms, not copied into every student row. If the rent changes, you edit one row.
+
+*Parameterized queries* are how the server runs queries.sql. Values like :name are bound separately from the SQL text, so a user typing '; DROP TABLE students;-- into a form is treated as plain text. This is the defence against SQL injection.
